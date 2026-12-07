@@ -44,7 +44,7 @@ namespace KevChess.Game.UI
 
         public static int Theme
         {
-            get => Mathf.Clamp(PlayerPrefs.GetInt(ThemeKey, 0), 0, VisualTheme.Names.Length - 1);
+            get => Mathf.Clamp(PlayerPrefs.GetInt(ThemeKey, VisualTheme.DefaultIndex), 0, VisualTheme.Names.Length - 1);
             set { SetInt(ThemeKey, value); VisualTheme.Apply(value); }
         }
 

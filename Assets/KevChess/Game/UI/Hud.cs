@@ -5,6 +5,7 @@ using KevChess.Core.Ux;
 using KevChess.Game.Audio;
 using KevChess.Game.CameraRig;
 using KevChess.Game.Match;
+using KevChess.Game.Theme;
 using KevChess.Game.View;
 using KevChess.Game.Visuals;
 using UnityEngine;
@@ -35,7 +36,7 @@ namespace KevChess.Game.UI
         Rect appliedSafeArea;
 
         Text whiteName, blackName, whiteScore, blackScore, whiteClock, blackClock, status, openingLine;
-        Image whiteTurn, blackTurn;
+        ClubPendulum pendulum;
         Button undoButton, hintButton, viewButton, moreButton, listButton, nextButton;
         GameObject hudGroup, bottomBar;
 
@@ -127,32 +128,31 @@ namespace KevChess.Game.UI
             hudGroup = UIKit.Rect("Hud", safeRoot).gameObject;
             UIKit.Stretch((RectTransform)hudGroup.transform);
 
-            // Bandeau joueurs.
+            // Pendule du club : boîtier de bois, un cadran et un nom par camp.
             var top = UIKit.Rect("TopBar", hudGroup.transform);
-            UIKit.Anchor(top, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0, -24), new Vector2(1040, 150));
-            UIKit.HStack(top, 20);
-            BuildPlayerCard(top, PieceColor.White, out whiteName, out whiteScore, out whiteTurn, out whiteClock);
-            BuildPlayerCard(top, PieceColor.Black, out blackName, out blackScore, out blackTurn, out blackClock);
+            UIKit.Anchor(top, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0, -40), new Vector2(1040, ClubMetrics.Pendulum));
+            BuildPendulum(top);
 
             status = UIKit.Label("Status", hudGroup.transform, "", 46, UIKit.Text, TextAnchor.MiddleCenter, FontStyle.Bold);
-            UIKit.Anchor(status.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0, -190), new Vector2(1000, 64));
-            status.gameObject.AddComponent<Shadow>().effectColor = new Color(0, 0, 0, 0.8f);
+            UIKit.Anchor(status.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0, -222), new Vector2(1000, 62));
+            status.gameObject.AddComponent<Shadow>().effectColor = ClubTheme.ToColor(ClubPalette.Ink, 0.85f);
 
             // Derniers coups, touchables (Hud.MoveStrip.cs).
             BuildMoveStrip();
 
             // Nom de l'ouverture (ou titre du puzzle, note de revue), discret sous les coups.
-            openingLine = UIKit.Label("Opening", hudGroup.transform, "", 27, UIKit.TextDim * new Color(1, 1, 1, 0.85f), TextAnchor.MiddleCenter, FontStyle.Italic);
-            UIKit.Anchor(openingLine.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0, -284), new Vector2(1000, 36));
+            openingLine = UIKit.Label("Opening", hudGroup.transform, "", 27, UIKit.TextDim, TextAnchor.MiddleCenter, FontStyle.Italic);
+            UIKit.Anchor(openingLine.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0, -350), new Vector2(1000, 36));
+            openingLine.gameObject.AddComponent<Shadow>().effectColor = ClubTheme.ToColor(ClubPalette.Ink, 0.85f);
             openingLine.horizontalOverflow = HorizontalWrapMode.Wrap;
             openingLine.resizeTextForBestFit = true;
             openingLine.resizeTextMinSize = 18;
             openingLine.resizeTextMaxSize = 27;
 
             // Barre d'actions : cinq boutons à pictogramme, en partie comme en puzzle.
-            var bar = UIKit.Panel("BottomBar", hudGroup.transform, UIKit.Glass, true, UIKit.Cyan);
+            var bar = UIKit.Felt("BottomBar", hudGroup.transform);
             bottomBar = bar.gameObject;
-            UIKit.Anchor(bar.rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0, 28), new Vector2(1040, 140));
+            UIKit.Anchor(bar.rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0, 24), new Vector2(1040, ClubMetrics.BottomBar));
             UIKit.HStack(bar.rectTransform, 14, 14);
             UIKit.IconButton("Menu", bar.transform, IconKind.Menu, "Menu", () => { sfx.Play(Sfx.Click); ShowMenu(true); });
             undoButton = UIKit.IconButton("Undo", bar.transform, IconKind.Undo, "Annuler", () => { sfx.Play(Sfx.Click); match.UndoForHuman(); });
@@ -163,35 +163,14 @@ namespace KevChess.Game.UI
             nextButton = UIKit.IconButton("Next", bar.transform, IconKind.Next, "Suivant", () => { sfx.Play(Sfx.Click); NextPuzzle(); }, UIKit.Magenta);
         }
 
-        void BuildPlayerCard(RectTransform parent, PieceColor color, out Text name, out Text score, out Image turn, out Text clock)
+        void BuildPendulum(RectTransform top)
         {
-            var accent = color == PieceColor.White ? UIKit.Cyan : UIKit.Magenta;
-            var card = UIKit.Panel(color + "Card", parent, UIKit.Glass, true, accent);
-            turn = UIKit.Panel("Turn", card.transform, accent * new Color(1, 1, 1, 0.22f), false);
-            UIKit.Stretch(turn.rectTransform);
-            turn.raycastTarget = false;
-
-            var dot = new GameObject("Dot", typeof(RectTransform)).AddComponent<Image>();
-            dot.transform.SetParent(card.transform, false);
-            dot.sprite = UIKit.Glow;
-            dot.color = accent;
-            dot.raycastTarget = false;
-            UIKit.Anchor(dot.rectTransform, new Vector2(0f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(46, 0), new Vector2(56, 56));
-            RegisterCardFx(color, card, dot, accent);
-
-            name = UIKit.Label("Name", card.transform, color == PieceColor.White ? "Blancs" : "Noirs", 38, UIKit.Text, TextAnchor.MiddleLeft, FontStyle.Bold);
-            // Hauteur limitée : le nom reste sur une ligne (police réduite) plutôt que de passer à la ligne.
-            UIKit.Stretch(name.rectTransform, 92, 66, 20, 14);
-            name.resizeTextForBestFit = true;
-            name.resizeTextMinSize = 22;
-            name.resizeTextMaxSize = 38;
-            score = UIKit.Label("Score", card.transform, "", 30, accent, TextAnchor.MiddleLeft);
-            UIKit.Stretch(score.rectTransform, 92, 12, 20, 70);
-
-            // Temps restant, à droite de la carte (masqué sans limite).
-            clock = UIKit.Label("Clock", card.transform, "", 50, UIKit.Text, TextAnchor.MiddleRight, FontStyle.Bold);
-            UIKit.Anchor(clock.rectTransform, new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(-22, 0), new Vector2(190, 90));
-            clock.horizontalOverflow = HorizontalWrapMode.Overflow;
+            pendulum = ClubPendulum.Build(top, "Blancs", "Noirs");
+            whiteName = pendulum.White.Name; blackName = pendulum.Black.Name;
+            whiteScore = pendulum.White.Score; blackScore = pendulum.Black.Score;
+            whiteClock = pendulum.White.Clock; blackClock = pendulum.Black.Clock;
+            RegisterCardFx(PieceColor.White, pendulum.White.Dial);
+            RegisterCardFx(PieceColor.Black, pendulum.Black.Dial);
         }
 
         void OnViewPressed()
@@ -255,16 +234,8 @@ namespace KevChess.Game.UI
 
             bool whiteToMove = game.SideToMove == PieceColor.White && !game.IsOver;
             bool blackToMove = game.SideToMove == PieceColor.Black && !game.IsOver;
-            whiteTurn.enabled = whiteToMove;
-            blackTurn.enabled = blackToMove;
-
-            bool timed = !match.Clock.IsUnlimited;
-            whiteClock.gameObject.SetActive(timed);
-            blackClock.gameObject.SetActive(timed);
-            float nameRight = timed ? 205 : 20;
-            whiteName.rectTransform.offsetMax = new Vector2(-nameRight, -14);
-            blackName.rectTransform.offsetMax = new Vector2(-nameRight, -14);
-            whiteName.alignment = blackName.alignment = timed ? TextAnchor.UpperLeft : TextAnchor.MiddleLeft;
+            pendulum.SetRunning(whiteToMove ? 0 : blackToMove ? 1 : -1);
+            pendulum.SetTimed(!match.Clock.IsUnlimited);
             UpdateClocks();
 
             // Barre d'actions : en puzzle, Liste et Suivant remplacent Annuler et Plus.
@@ -345,6 +316,7 @@ namespace KevChess.Game.UI
         {
             double t = Math.Max(0, clock.Remaining(color));
             label.text = FormatClock(t);
+            pendulum.SetTime((int)color, t);
             bool active = clock.Turn == color && !match.Game.IsOver;
             if (t < ClockAlertSeconds)
             {
@@ -421,11 +393,12 @@ namespace KevChess.Game.UI
             var root = UIKit.Rect(name, transform);
             UIKit.Stretch(root);
             var dim = root.gameObject.AddComponent<Image>();
-            dim.color = new Color(0.01f, 0.01f, 0.04f, 0.62f);
+            dim.sprite = ClubTheme.White;
+            dim.color = ClubTheme.ToColor(ClubPalette.FeltDeep, 0.72f);
             root.gameObject.AddComponent<CanvasGroup>();
 
-            // Carte presque opaque : le bandeau du jeu ne transparaît pas derrière.
-            var panel = UIKit.Panel("Card", root, new Color(0.03f, 0.03f, 0.07f, 0.97f), true, accent);
+            // Tapis de feutre cerclé de bois, opaque : le bandeau du jeu ne transparaît pas derrière.
+            var panel = UIKit.Felt("Card", root);
             UIKit.Anchor(panel.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(width, height));
             card = panel.rectTransform;
             root.gameObject.SetActive(false);
@@ -436,85 +409,18 @@ namespace KevChess.Game.UI
         static void FitHeight(RectTransform card) =>
             card.gameObject.AddComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
 
-        const float MenuDriftDegreesPerSecond = 7f;
-        Button playAIButton;
-
-        void BuildMenu()
-        {
-            // Écran titre : titre en haut, plateau visible qui tourne lentement, carte des modes dans le tiers bas.
-            menuOverlay = Overlay("Menu", out var card, 960, 600, UIKit.Cyan);
-            menuOverlay.GetComponent<Image>().color = new Color(0.01f, 0.01f, 0.04f, 0.22f);
-            UIKit.Anchor(card, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0, 40), new Vector2(960, 600));
-            card.GetComponent<Image>().color = new Color(0.03f, 0.03f, 0.07f, 0.88f);
-            UIKit.VStack(card, 16, 40);
-            FitHeight(card);
-
-            var header = UIKit.Rect("Header", menuOverlay.transform);
-            UIKit.Anchor(header, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0, -110), new Vector2(1000, 230));
-            var title = UIKit.Label("Title", header, "KEVCHESS", 128, UIKit.Cyan, TextAnchor.UpperCenter, FontStyle.Bold);
-            UIKit.Stretch(title.rectTransform, 0, 60, 0, 0);
-            var sh = title.gameObject.AddComponent<Outline>();
-            sh.effectColor = UIKit.Magenta * new Color(1, 1, 1, 0.6f);
-            sh.effectDistance = new Vector2(4, -4);
-            title.gameObject.AddComponent<Shadow>().effectColor = new Color(0, 0, 0, 0.8f);
-            var sub = UIKit.Label("Subtitle", header, "Échecs en trois dimensions", 38, UIKit.Text, TextAnchor.LowerCenter);
-            UIKit.Stretch(sub.rectTransform, 0, 0, 0, 170);
-            sub.gameObject.AddComponent<Shadow>().effectColor = new Color(0, 0, 0, 0.8f);
-
-            // Bouton principal : Continuer, Reprendre la partie, ou à défaut Contre l'IA.
-            continueButton = UIKit.Button("Continue", card, "Continuer", () => { sfx.Play(Sfx.Click); ShowMenu(false); }, UIKit.Cyan, 46);
-            UIKit.Size(continueButton, 130);
-            resumeButton = UIKit.Button("Resume", card, "Reprendre la partie", () =>
-            {
-                sfx.Play(Sfx.Click);
-                if (match.ResumeSaved()) ShowMenu(false);
-            }, UIKit.Cyan, 46);
-            UIKit.Size(resumeButton, 130);
-            playAIButton = UIKit.Button("PlayAI", card, "Contre l'IA", () => { sfx.Play(Sfx.Click); OpenAISetup(); }, UIKit.Magenta, 46);
-            UIKit.Size(playAIButton, 130);
-            foreach (var primary in new[] { continueButton, resumeButton, playAIButton })
-                Highlight(primary, true, primary == playAIButton ? UIKit.Magenta : UIKit.Cyan);
-
-            // Les autres modes en grille de deux colonnes.
-            var modes = UIKit.Rect("Modes", card);
-            UIKit.VStack(modes, 14);
-            modes.gameObject.AddComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
-            var entries = new System.Collections.Generic.List<(string name, string text, Action action, Color accent)>
-            {
-                ("Local", "Partie à deux", OpenLocalSetup, UIKit.Cyan),
-                ("VsAI", "Contre l'IA", OpenAISetup, UIKit.Magenta),
-                ("Legends", "Légendes", () => { Show(menuOverlay, false); LegendsRequested?.Invoke(); }, new Color(1f, 0.82f, 0.35f)),
-                ("Puzzles", "Puzzles", OpenPuzzleList, UIKit.Magenta),
-                ("Settings", "Réglages", OpenSettings, UIKit.TextDim),
-            };
-            if (Application.platform != RuntimePlatform.Android && Application.platform != RuntimePlatform.IPhonePlayer)
-                entries.Add(("Quit", "Quitter", Application.Quit, UIKit.TextDim));
-            RectTransform row = null;
-            for (int i = 0; i < entries.Count; i++)
-            {
-                if (i % 2 == 0)
-                {
-                    row = UIKit.Rect("Row" + i / 2, modes);
-                    UIKit.HStack(row, 14);
-                    UIKit.Size(row.gameObject.AddComponent<LayoutElement>(), 96);
-                }
-                var e = entries[i];
-                UIKit.Button(e.name, row, e.text, () => { sfx.Play(Sfx.Click); e.action(); }, e.accent, 36);
-            }
-        }
-
         void BuildAISetup()
         {
             aiOverlay = Overlay("AISetup", out var card, 940, 1300, UIKit.Magenta);
-            UIKit.VStack(card, 16, 48);
+            UIKit.VStack(card, 12, 44);
             FitHeight(card);
 
-            UIKit.Size(UIKit.Label("Title", card, "Contre l'IA", 72, UIKit.Magenta, TextAnchor.MiddleCenter, FontStyle.Bold), 100);
+            UIKit.Size(UIKit.Label("Title", card, ClubVocabulary.VersusAI, 72, UIKit.Magenta, TextAnchor.MiddleCenter, FontStyle.Bold), 90);
             UIKit.Size(UIKit.Label("ColorLabel", card, "Votre couleur", 34, UIKit.TextDim), 48);
 
             var colors = UIKit.Rect("Colors", card);
             UIKit.HStack(colors, 16);
-            UIKit.Size(colors.gameObject.AddComponent<LayoutElement>(), 104);
+            UIKit.Size(colors.gameObject.AddComponent<LayoutElement>(), ClubMetrics.Button);
             string[] colorNames = { "Blancs", "Noirs", "Hasard" };
             colorButtons = new Button[3];
             for (int i = 0; i < 3; i++)
@@ -525,27 +431,31 @@ namespace KevChess.Game.UI
 
             UIKit.Size(UIKit.Label("LevelLabel", card, "Niveau", 34, UIKit.TextDim), 48);
             var levels = UIKit.Rect("Levels", card);
-            UIKit.VStack(levels, 10);
-            UIKit.Size(levels.gameObject.AddComponent<LayoutElement>(), 5 * 108 + 4 * 10);
+            UIKit.VStack(levels, 8);
+            UIKit.Size(levels.gameObject.AddComponent<LayoutElement>(), 5 * ClubMetrics.Row + 4 * 8);
             levelButtons = new Button[5];
             levelRecords = new Text[5];
             for (int i = 0; i < 5; i++)
             {
                 var level = (AILevel)i;
                 var b = UIKit.Button("Level" + i, levels, MatchSettings.LevelName(level), () => { sfx.Play(Sfx.Click); aiLevel = level; RefreshAISetup(); }, null, 36);
-                UIKit.Size(b, 108);
+                UIKit.Size(b, ClubMetrics.Row);
                 // Nom en haut à gauche, description dessous, bilan contre ce niveau à droite.
                 var name = b.GetComponentInChildren<Text>();
                 name.alignment = TextAnchor.UpperLeft;
-                UIKit.Stretch(name.rectTransform, 28, 50, 250, 10);
+                UIKit.Stretch(name.rectTransform, 36, 62, 250, 14);
                 int maxMs = KevChess.AI.ChessAI.GetSettings((KevChess.AI.Difficulty)i).MaxTimeMs;
-                var blurb = UIKit.Label("Blurb", b.transform, LevelBlurb.Line(i, maxMs), 24, UIKit.TextDim, TextAnchor.LowerLeft);
-                UIKit.Stretch(blurb.rectTransform, 28, 10, 250, 54);
+                var blurb = UIKit.Label("Blurb", b.transform, LevelBlurb.Line(i, maxMs), 26, UIKit.TextDim, TextAnchor.LowerLeft, FontStyle.Italic);
+                UIKit.Stretch(blurb.rectTransform, 36, 12, 220, 66);
                 blurb.resizeTextForBestFit = true;
                 blurb.resizeTextMinSize = 16;
-                blurb.resizeTextMaxSize = 24;
-                levelRecords[i] = UIKit.Label("Record", b.transform, "", 26, UIKit.Cyan, TextAnchor.MiddleRight);
-                UIKit.Anchor(levelRecords[i].rectTransform, new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(-24, 0), new Vector2(230, 80));
+                blurb.resizeTextMaxSize = 26;
+                blurb.verticalOverflow = VerticalWrapMode.Truncate; // la taille s'adapte au lieu de déborder
+                levelRecords[i] = UIKit.Label("Record", b.transform, "", 28, UIKit.Cyan, TextAnchor.MiddleRight, FontStyle.Italic);
+                UIKit.Anchor(levelRecords[i].rectTransform, new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(-36, 0), new Vector2(190, 80));
+                levelRecords[i].resizeTextForBestFit = true;
+                levelRecords[i].resizeTextMinSize = 20;
+                levelRecords[i].resizeTextMaxSize = 28;
                 levelButtons[i] = b;
             }
 
@@ -554,9 +464,9 @@ namespace KevChess.Game.UI
 
             var row = UIKit.Rect("Actions", card);
             UIKit.HStack(row, 16);
-            UIKit.Size(row.gameObject.AddComponent<LayoutElement>(), 116);
-            UIKit.Button("Back", row, "Retour", () => { sfx.Play(Sfx.Click); Show(aiOverlay, false); ShowMenu(true); }, UIKit.TextDim);
-            UIKit.Button("Play", row, "Jouer", StartAIMatch, UIKit.Magenta);
+            UIKit.Size(row.gameObject.AddComponent<LayoutElement>(), ClubMetrics.Button);
+            UIKit.Button("Back", row, ClubVocabulary.Back, () => { sfx.Play(Sfx.Click); Show(aiOverlay, false); ShowMenu(true); }, UIKit.TextDim);
+            UIKit.Primary(UIKit.Button("Play", row, ClubVocabulary.OpenGame, StartAIMatch, UIKit.Magenta));
             RefreshAISetup();
         }
 
@@ -566,8 +476,8 @@ namespace KevChess.Game.UI
             var presets = TimeControl.Presets;
             var buttons = new Button[presets.Length];
             var grid = UIKit.Rect("Clocks", card);
-            UIKit.VStack(grid, 12);
-            UIKit.Size(grid.gameObject.AddComponent<LayoutElement>(), 2 * 86 + 12);
+            UIKit.VStack(grid, 10);
+            UIKit.Size(grid.gameObject.AddComponent<LayoutElement>(), 2 * ClubMetrics.Button + 10);
             RectTransform row = null;
             for (int i = 0; i < presets.Length; i++)
             {
@@ -575,7 +485,7 @@ namespace KevChess.Game.UI
                 {
                     row = UIKit.Rect("Row" + i / 3, grid);
                     UIKit.HStack(row, 14);
-                    UIKit.Size(row.gameObject.AddComponent<LayoutElement>(), 86);
+                    UIKit.Size(row.gameObject.AddComponent<LayoutElement>(), ClubMetrics.Button);
                 }
                 int idx = i;
                 buttons[i] = UIKit.Button("Clock" + i, row, presets[i].Label, () => { sfx.Play(Sfx.Click); onPick(idx); }, null, 34);
@@ -604,11 +514,8 @@ namespace KevChess.Game.UI
             }
         }
 
-        static void Highlight(Button b, bool on, Color accent)
-        {
-            var img = (Image)b.targetGraphic;
-            img.color = on ? accent * new Color(0.55f, 0.55f, 0.55f, 1f) : new Color(0.08f, 0.10f, 0.20f, 0.85f);
-        }
+        /// <summary>Fiche choisie ou mise en avant : encrée (l'accent ne change plus la couleur).</summary>
+        static void Highlight(Button b, bool on, Color accent) => UIKit.Select(b, on);
 
         void StartAIMatch()
         {
@@ -725,8 +632,13 @@ namespace KevChess.Game.UI
         {
             promotionCallback = onChosen;
             var side = match.Game != null ? match.Game.SideToMove : PieceColor.White;
-            var tint = side == PieceColor.White ? UIKit.Cyan : UIKit.Magenta;
-            foreach (var icon in promoIcons) icon.color = tint;
+            // Pièces blanches en crème sur fiche encrée, pièces noires à l'encre sur papier.
+            bool white = side == PieceColor.White;
+            foreach (var icon in promoIcons)
+            {
+                UIKit.Select(icon.GetComponentInParent<Button>(), white);
+                icon.color = white ? ClubTheme.Paper : ClubTheme.Ink;
+            }
             promoCard.anchoredPosition = PromotionAnchor(square);
             Show(promoOverlay, true);
         }
@@ -761,27 +673,41 @@ namespace KevChess.Game.UI
 
         // ---------------------------------------------------------------- Fin de partie
 
+        Text endMark;
+
+        /// <summary>Feuille de résultat : résultat en notation de tournoi écrit à la main, raison, bilan, signature, puis les fiches.</summary>
         void BuildEndScreen()
         {
-            endOverlay = Overlay("GameOver", out var card, 900, 800, UIKit.Cyan);
-            UIKit.VStack(card, 20, 50);
+            endOverlay = Overlay("GameOver", out var felt, 900, 800, UIKit.Cyan);
+            // La carte de fin est une feuille de partie (papier), pas un tapis.
+            var card = UIKit.Sheet("Card", endOverlay.transform).rectTransform;
+            card.SetSiblingIndex(felt.GetSiblingIndex());
+            DestroyImmediate(felt.gameObject);
+            UIKit.Anchor(card, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(900, 800));
+            card.localRotation = Quaternion.Euler(0, 0, 0.8f);
+            UIKit.VStack(card, 14, 50);
             FitHeight(card);
-            endTitle = UIKit.Label("Title", card, "", 84, UIKit.Cyan, TextAnchor.MiddleCenter, FontStyle.Bold);
-            UIKit.Size(endTitle, 120);
-            endReason = UIKit.Label("Reason", card, "", 40, UIKit.TextDim);
-            UIKit.Size(endReason, 70);
+            endMark = UIKit.Label("Mark", card, "", 120, UIKit.Cyan, TextAnchor.MiddleCenter, FontStyle.Italic);
+            UIKit.Size(endMark, 140);
+            endTitle = UIKit.Label("Title", card, "", 64, UIKit.Text, TextAnchor.MiddleCenter, FontStyle.Bold);
+            UIKit.Size(endTitle, 84);
+            endReason = UIKit.Label("Reason", card, "", 38, UIKit.TextDim, TextAnchor.MiddleCenter, FontStyle.Italic);
+            UIKit.Size(endReason, 56);
             // Bilan : coups, durée, ouverture, et bilan contre ce niveau.
             endSummary = UIKit.Label("Summary", card, "", 30, UIKit.Text);
-            UIKit.Size(endSummary, 96);
+            UIKit.Size(endSummary, 90);
             endSummary.resizeTextForBestFit = true;
             endSummary.resizeTextMinSize = 20;
             endSummary.resizeTextMaxSize = 30;
+            var sign = UIKit.Label("Signature", card, ClubVocabulary.Signature, 26, UIKit.TextDim, TextAnchor.LowerRight, FontStyle.Italic);
+            UIKit.Size(sign, 44);
+            Bottom(UIKit.Rule("Line", sign.transform, ClubTheme.ToColor(ClubPalette.InkSoft), 2).rectTransform, -6);
 
-            // Étincelles de victoire, derrière la carte.
+            // Confettis de papier, derrière la feuille.
             endSparks = UIKit.Rect("Sparks", endOverlay.transform);
             UIKit.Anchor(endSparks, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
             endSparks.SetSiblingIndex(card.GetSiblingIndex());
-            UIKit.Size(UIKit.Button("Replay", card, "Rejouer", () =>
+            var replay = UIKit.Button("Replay", card, ClubVocabulary.Rematch, () =>
             {
                 sfx.Play(Sfx.Click);
                 var s = match.Settings;
@@ -793,15 +719,17 @@ namespace KevChess.Game.UI
                 };
                 match.StartNew(next);
                 Show(endOverlay, false);
-            }), 116);
+            });
+            UIKit.Size(replay, ClubMetrics.Primary);
+            UIKit.Primary(replay);
             endAnalyzeButton = UIKit.Button("Analyze", card, "Analyser la partie", () => { sfx.Play(Sfx.Click); OpenAnalysis(); }, UIKit.Magenta);
-            UIKit.Size(endAnalyzeButton, 106);
+            UIKit.Size(endAnalyzeButton, ClubMetrics.Button);
             var row = UIKit.Rect("Row", card);
             UIKit.HStack(row, 16);
-            UIKit.Size(row.gameObject.AddComponent<LayoutElement>(), 106);
+            UIKit.Size(row.gameObject.AddComponent<LayoutElement>(), ClubMetrics.Button);
             UIKit.Button("Review", row, "Revoir", () => { sfx.Play(Sfx.Click); EnterReview(match.Game.Moves.Count); }, UIKit.TextDim, 36);
             UIKit.Button("Copy", row, "Copier PGN", () => { sfx.Play(Sfx.Click); CopyPgn(); }, UIKit.TextDim, 36);
-            UIKit.Size(UIKit.Button("ToMenu", card, "Menu", () => { sfx.Play(Sfx.Click); Show(endOverlay, false); ShowMenu(true); }, UIKit.TextDim), 100);
+            UIKit.Button("ToMenu", row, ClubVocabulary.ToClub, () => { sfx.Play(Sfx.Click); Show(endOverlay, false); ShowMenu(true); }, UIKit.TextDim, 36);
         }
 
         void OnGameEnded()
@@ -809,6 +737,7 @@ namespace KevChess.Game.UI
             var game = match.Game;
             var s = match.Settings;
             endTitle.text = ResultTitle(game, s);
+            endMark.text = ClubVocabulary.ResultMark(game.Result == GameResult.Draw, game.Result == GameResult.WhiteWins);
             endReason.text = ReasonText(game.EndReason);
             endAnalyzeButton.interactable = game.Moves.Count > 0;
 
@@ -827,7 +756,7 @@ namespace KevChess.Game.UI
             endSummary.text = EndSummary.Line(game.Moves.Count, playTimeKnown ? playSeconds : -1, Opening(game), levelName,
                 record.Wins, record.Draws, record.Losses);
             bool celebrate = humanWon || (s.Mode == MatchMode.LocalTwoPlayers && game.Result != GameResult.Draw);
-            endTitle.color = humanLost ? UIKit.Magenta : UIKit.Cyan;
+            endMark.color = humanLost ? UIKit.TextDim : UIKit.Cyan;
             var resultSound = game.Result == GameResult.Draw ? Sfx.Draw : humanLost ? Sfx.Defeat : Sfx.Victory;
 
             float delay = 0.9f;
@@ -857,14 +786,14 @@ namespace KevChess.Game.UI
         IEnumerator PlaySparks()
         {
             const int count = 42;
-            var palette = VisualTheme.Palette;
             var sparks = new Image[count];
             for (int i = 0; i < count; i++)
             {
                 var img = UIKit.Rect("Spark", endSparks).gameObject.AddComponent<Image>();
-                img.sprite = UIKit.Glow;
+                img.sprite = ClubTheme.White;
                 img.raycastTarget = false;
-                img.color = i % 2 == 0 ? palette.WhiteGlow : palette.BlackGlow;
+                img.color = i % 3 == 0 ? ClubTheme.Brick : ClubTheme.Paper;
+                img.rectTransform.localRotation = Quaternion.Euler(0, 0, i * 37f);
                 sparks[i] = img;
             }
             int seed = UnityEngine.Random.Range(1, 1000);
@@ -875,7 +804,7 @@ namespace KevChess.Game.UI
                     var p = SparkBurst.At(i, t, seed);
                     var rt = sparks[i].rectTransform;
                     rt.anchoredPosition = new Vector2(p.X, p.Y);
-                    rt.sizeDelta = Vector2.one * (34f * p.Scale);
+                    rt.sizeDelta = new Vector2(30f, 18f) * p.Scale;
                     var c = sparks[i].color;
                     c.a = p.Alpha;
                     sparks[i].color = c;
@@ -936,9 +865,9 @@ namespace KevChess.Game.UI
             UIKit.Size(confirmText, 150);
             var row = UIKit.Rect("Buttons", card);
             UIKit.HStack(row, 20);
-            UIKit.Size(row.gameObject.AddComponent<LayoutElement>(), 120);
+            UIKit.Size(row.gameObject.AddComponent<LayoutElement>(), ClubMetrics.Button);
             UIKit.Button("No", row, "Non", () => { sfx.Play(Sfx.Click); Show(confirmOverlay, false); }, UIKit.TextDim);
-            UIKit.Button("Yes", row, "Oui", () =>
+            var yes = UIKit.Button("Yes", row, "Oui", () =>
             {
                 sfx.Play(Sfx.Click);
                 Show(confirmOverlay, false);
@@ -946,6 +875,7 @@ namespace KevChess.Game.UI
                 confirmAction = null;
                 action?.Invoke();
             }, UIKit.Magenta);
+            UIKit.Primary(yes);
         }
 
         void Confirm(string question, Action onYes)

@@ -5,6 +5,7 @@ using KevChess.Core;
 using KevChess.Core.Ux;
 using KevChess.Game.Audio;
 using KevChess.Game.Match;
+using KevChess.Game.Theme;
 using KevChess.Game.Visuals;
 using UnityEngine;
 using UnityEngine.UI;
@@ -79,9 +80,9 @@ namespace KevChess.Game.UI
         void BuildLocalSetup()
         {
             localOverlay = Overlay("LocalSetup", out var card, 940, 900, UIKit.Cyan);
-            UIKit.VStack(card, 18, 50);
+            UIKit.VStack(card, 16, 48);
             FitHeight(card);
-            UIKit.Size(UIKit.Label("Title", card, "Partie à deux", 72, UIKit.Cyan, TextAnchor.MiddleCenter, FontStyle.Bold), 100);
+            UIKit.Size(UIKit.Label("Title", card, ClubVocabulary.LocalGame, 72, UIKit.Cyan, TextAnchor.MiddleCenter, FontStyle.Bold), 100);
             UIKit.Size(UIKit.Label("ClockLabel", card, "Cadence", 34, UIKit.TextDim), 48);
             localClockButtons = BuildClockChoices(card, i => { localClockChoice = i; RefreshLocalSetup(); });
             localFlipButton = UIKit.Button("Flip", card, "", () =>
@@ -90,13 +91,13 @@ namespace KevChess.Game.UI
                 GamePrefs.AutoFlip = !GamePrefs.AutoFlip;
                 RefreshLocalSetup();
             }, UIKit.TextDim, 36);
-            UIKit.Size(localFlipButton, 96);
+            UIKit.Size(localFlipButton, ClubMetrics.Button);
 
             var row = UIKit.Rect("Actions", card);
             UIKit.HStack(row, 16);
-            UIKit.Size(row.gameObject.AddComponent<LayoutElement>(), 116);
-            UIKit.Button("Back", row, "Retour", () => { sfx.Play(Sfx.Click); Show(localOverlay, false); ShowMenu(true); }, UIKit.TextDim);
-            UIKit.Button("Play", row, "Jouer", StartLocalMatch, UIKit.Cyan);
+            UIKit.Size(row.gameObject.AddComponent<LayoutElement>(), ClubMetrics.Button);
+            UIKit.Button("Back", row, ClubVocabulary.Back, () => { sfx.Play(Sfx.Click); Show(localOverlay, false); ShowMenu(true); }, UIKit.TextDim);
+            UIKit.Primary(UIKit.Button("Play", row, ClubVocabulary.OpenGame, StartLocalMatch, UIKit.Cyan));
         }
 
         void OpenLocalSetup()
@@ -133,10 +134,12 @@ namespace KevChess.Game.UI
 
         void BuildSettings()
         {
-            settingsOverlay = Overlay("Settings", out var card, 900, 1300, UIKit.Cyan);
-            UIKit.VStack(card, 12, 44);
-            FitHeight(card);
-            UIKit.Size(UIKit.Label("Title", card, "Réglages", 72, UIKit.Cyan, TextAnchor.MiddleCenter, FontStyle.Bold), 96);
+            settingsOverlay = Overlay("Settings", out var frame, 920, 1640, UIKit.Cyan);
+            UIKit.VStack(frame, 12, 40);
+            UIKit.Size(UIKit.Label("Title", frame, ClubVocabulary.Settings, 72, UIKit.Cyan, TextAnchor.MiddleCenter, FontStyle.Bold), 90);
+            // Des lignes de 48 pt ne tiennent pas toutes à l'écran : elles défilent, le titre et Retour restent fixes.
+            var card = UIKit.ScrollList("List", frame, 10, out var settingsScroll);
+            UIKit.Size(settingsScroll, 1240).flexibleHeight = 1;
 
             // Oui / non : interrupteurs.
             soundButton = SwitchSetting(card, "Sound", "Son", () => sfx.Muted = !sfx.Muted);
@@ -145,8 +148,8 @@ namespace KevChess.Game.UI
 
             // Volume de la musique : curseur.
             var volume = UIKit.Rect("Volume", card);
-            UIKit.Size(volume.gameObject.AddComponent<LayoutElement>(), 84);
-            volumeLabel = UIKit.Label("Label", volume, "", 32, UIKit.Text, TextAnchor.MiddleLeft);
+            UIKit.Size(volume.gameObject.AddComponent<LayoutElement>(), ClubMetrics.Row);
+            volumeLabel = UIKit.Label("Label", volume, "", 32, UIKit.Text, TextAnchor.MiddleLeft, FontStyle.Italic);
             UIKit.Anchor(volumeLabel.rectTransform, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(28, 0), new Vector2(250, 80));
             volumeSlider = VolumeSlider.Create("Slider", volume, UIKit.Cyan);
             var sr = (RectTransform)volumeSlider.transform;
@@ -165,7 +168,7 @@ namespace KevChess.Game.UI
             UIKit.Size(UIKit.Label("ThemeLabel", card, "Thème", 32, UIKit.TextDim, TextAnchor.MiddleLeft), 44);
             var themes = UIKit.Rect("Themes", card);
             UIKit.HStack(themes, 14);
-            UIKit.Size(themes.gameObject.AddComponent<LayoutElement>(), 112);
+            UIKit.Size(themes.gameObject.AddComponent<LayoutElement>(), 140);
             themeButtons = new Button[VisualTheme.Names.Length];
             for (int i = 0; i < themeButtons.Length; i++)
             {
@@ -196,7 +199,7 @@ namespace KevChess.Game.UI
                 // Les bulles s'affichent sur la partie en cours ; sans partie, on revient au menu.
                 if (match.Game == null || match.Game.IsOver) ShowMenu(true);
             }, UIKit.Cyan, 34);
-            UIKit.Size(tipsAgain, 88);
+            UIKit.Size(tipsAgain, ClubMetrics.Button);
 
             var licenses = UIKit.Button("Licenses", card, "Licences : KevChess et Stockfish (GPL)", () =>
             {
@@ -204,11 +207,11 @@ namespace KevChess.Game.UI
                 Show(settingsOverlay, false);
                 Show(licensesOverlay, true);
             }, UIKit.TextDim, 30);
-            UIKit.Size(licenses, 76);
+            UIKit.Size(licenses, ClubMetrics.Button);
             BuildLicenses();
 
-            var back = UIKit.Button("Back", card, "Retour", () => { sfx.Play(Sfx.Click); Show(settingsOverlay, false); ShowMenu(true); }, UIKit.Magenta);
-            UIKit.Size(back, 104);
+            var back = UIKit.Button("Back", frame, ClubVocabulary.Back, () => { sfx.Play(Sfx.Click); Show(settingsOverlay, false); ShowMenu(true); }, UIKit.Magenta);
+            UIKit.Size(back, ClubMetrics.Button);
         }
 
         /// <summary>
@@ -223,8 +226,8 @@ namespace KevChess.Game.UI
             UIKit.Size(UIKit.Label("Title", card, "Licences", 72, UIKit.Cyan, TextAnchor.MiddleCenter, FontStyle.Bold), 96);
             var notice = UIKit.Label("Notice", card, KevChessLicense.FullNotice, 26, UIKit.Text, TextAnchor.UpperLeft);
             UIKit.Size(notice, 1040);
-            var back = UIKit.Button("Back", card, "Retour", () => { sfx.Play(Sfx.Click); Show(licensesOverlay, false); Show(settingsOverlay, true); }, UIKit.Magenta);
-            UIKit.Size(back, 104);
+            var back = UIKit.Button("Back", card, ClubVocabulary.Back, () => { sfx.Play(Sfx.Click); Show(licensesOverlay, false); Show(settingsOverlay, true); }, UIKit.Magenta);
+            UIKit.Size(back, ClubMetrics.Button);
         }
 
         Button SwitchSetting(RectTransform card, string name, string title, Action toggle)
@@ -235,7 +238,7 @@ namespace KevChess.Game.UI
                 sfx.Play(Sfx.Click);
                 RefreshSettings();
             });
-            UIKit.Size(b, 88);
+            UIKit.Size(b, ClubMetrics.Row);
             return b;
         }
 
@@ -247,7 +250,7 @@ namespace KevChess.Game.UI
                 sfx.Play(Sfx.Click);
                 RefreshSettings();
             });
-            UIKit.Size(b, 88);
+            UIKit.Size(b, ClubMetrics.Row);
             return b;
         }
 
@@ -265,10 +268,11 @@ namespace KevChess.Game.UI
             {
                 var dot = new GameObject("Dot" + i, typeof(RectTransform)).AddComponent<Image>();
                 dot.transform.SetParent(b.transform, false);
-                dot.sprite = UIKit.Glow;
-                dot.color = colors[i];
+                // Trois carrés d'échantillon (couleurs du plateau 3D de ce thème).
+                dot.sprite = ClubTheme.White;
+                dot.color = new Color(colors[i].r, colors[i].g, colors[i].b, 1f);
                 dot.raycastTarget = false;
-                UIKit.Anchor(dot.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2((i - 1) * 46f, -14), new Vector2(54, 54));
+                UIKit.Anchor(dot.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2((i - 1) * 40f + 6f, -20), new Vector2(32, 32));
             }
             return b;
         }
@@ -328,7 +332,7 @@ namespace KevChess.Game.UI
         {
             puzzlesOverlay = Overlay("Puzzles", out var card, 920, 1600, UIKit.Magenta);
             UIKit.VStack(card, 16, 44);
-            UIKit.Size(UIKit.Label("Title", card, "Puzzles", 72, UIKit.Magenta, TextAnchor.MiddleCenter, FontStyle.Bold), 96);
+            UIKit.Size(UIKit.Label("Title", card, ClubVocabulary.Puzzles, 72, UIKit.Magenta, TextAnchor.MiddleCenter, FontStyle.Bold), 96);
             puzzleProgress = UIKit.Label("Progress", card, "", 32, UIKit.TextDim);
             UIKit.Size(puzzleProgress, 48);
 
@@ -339,7 +343,8 @@ namespace KevChess.Game.UI
                 int next = PuzzleGroups.FirstUnsolved(PuzzleSet.All, GamePrefs.IsPuzzleSolved);
                 if (next >= 0) StartPuzzle(next);
             }, UIKit.Magenta);
-            UIKit.Size(puzzleContinue, 104);
+            UIKit.Size(puzzleContinue, ClubMetrics.Primary);
+            UIKit.Primary(puzzleContinue);
 
             var content = UIKit.ScrollList("List", card, 10, out puzzleScroll);
             var le = UIKit.Size(puzzleScroll, 1000);
@@ -357,9 +362,9 @@ namespace KevChess.Game.UI
                 var accent = section.MateIn == 1 ? UIKit.Cyan : UIKit.Magenta;
                 var head = UIKit.Rect("Section" + section.MateIn, content);
                 UIKit.Size(head.gameObject.AddComponent<LayoutElement>(), 96);
-                var title = UIKit.Label("Title", head, section.Title, 40, accent, TextAnchor.UpperLeft, FontStyle.Bold);
+                var title = UIKit.Label("Title", head, section.Title, 40, UIKit.Text, TextAnchor.UpperLeft, FontStyle.Bold);
                 UIKit.Stretch(title.rectTransform, 12, 36, 12, 6);
-                puzzleSectionLabels[s] = UIKit.Label("Count", head, "", 30, UIKit.TextDim, TextAnchor.UpperRight);
+                puzzleSectionLabels[s] = UIKit.Label("Count", head, "", 30, UIKit.TextDim, TextAnchor.UpperRight, FontStyle.Italic);
                 UIKit.Stretch(puzzleSectionLabels[s].rectTransform, 12, 36, 16, 10);
                 var fill = UIKit.ProgressBar("Bar", head, accent);
                 var bar = (RectTransform)fill.parent;
@@ -378,29 +383,29 @@ namespace KevChess.Game.UI
                         sfx.Play(Sfx.Click);
                         StartPuzzle(idx);
                     }, accent, 36);
-                    UIKit.Size(row, 92);
+                    UIKit.Size(row, ClubMetrics.Row);
                     var label = row.GetComponentInChildren<Text>();
                     label.alignment = TextAnchor.MiddleLeft;
-                    UIKit.Stretch(label.rectTransform, 28, 4, 120, 4);
-                    puzzleMarks[i] = UIKit.Label("Mark", row.transform, "", 34, UIKit.Cyan, TextAnchor.MiddleRight, FontStyle.Bold);
-                    UIKit.Anchor(puzzleMarks[i].rectTransform, new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(-28, 0), new Vector2(100, 80));
+                    UIKit.Stretch(label.rectTransform, 36, 4, 160, 4);
+                    puzzleMarks[i] = UIKit.Label("Mark", row.transform, "", 32, UIKit.Cyan, TextAnchor.MiddleRight, FontStyle.Italic);
+                    UIKit.Anchor(puzzleMarks[i].rectTransform, new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(-36, 0), new Vector2(140, 80));
                 }
             }
 
-            var back = UIKit.Button("Back", card, "Retour", () =>
+            var back = UIKit.Button("Back", card, ClubVocabulary.Back, () =>
             {
                 sfx.Play(Sfx.Click);
                 Show(puzzlesOverlay, false);
                 if (!match.IsPuzzle) ShowMenu(true);
             }, UIKit.TextDim);
-            UIKit.Size(back, 106);
+            UIKit.Size(back, ClubMetrics.Button);
         }
 
         void OpenPuzzleList()
         {
             var puzzles = PuzzleSet.All;
             for (int i = 0; i < puzzles.Count; i++)
-                puzzleMarks[i].text = GamePrefs.IsPuzzleSolved(puzzles[i].Id) ? "✓" : "";
+                puzzleMarks[i].text = GamePrefs.IsPuzzleSolved(puzzles[i].Id) ? ClubVocabulary.Solved : "";
             var sections = PuzzleGroups.Build(puzzles, GamePrefs.IsPuzzleSolved);
             for (int s = 0; s < sections.Count && s < puzzleSectionLabels.Length; s++)
             {
@@ -484,14 +489,14 @@ namespace KevChess.Game.UI
             card.gameObject.AddComponent<Button>().transition = Selectable.Transition.None;
             UIKit.VStack(card, 18, 44);
             FitHeight(card);
-            UIKit.Size(UIKit.Label("Title", card, "Partie", 60, UIKit.Magenta, TextAnchor.MiddleCenter, FontStyle.Bold), 84);
+            UIKit.Size(UIKit.Label("Title", card, ClubVocabulary.PauseTitle, 60, UIKit.Magenta, TextAnchor.MiddleCenter, FontStyle.Bold), 84);
 
             actionReview = ActionButton(card, "Review", "Revoir la partie", UIKit.Cyan, () => EnterReview(match.Game.Moves.Count));
             actionDraw = ActionButton(card, "Draw", "Proposer nulle", UIKit.Cyan, OfferDraw);
             actionCopy = ActionButton(card, "Copy", "Copier la partie (PGN)", UIKit.Cyan, CopyPgn);
             actionAnalyze = ActionButton(card, "Analyze", "Analyser la partie", UIKit.Magenta, OpenAnalysis);
             actionResign = ActionButton(card, "Resign", "Abandonner", UIKit.Magenta, () => Confirm("Abandonner la partie ?", () => match.Resign()));
-            UIKit.Size(UIKit.Button("Close", card, "Fermer", () => { sfx.Play(Sfx.Click); Show(actionsOverlay, false); }, UIKit.TextDim), 96);
+            UIKit.Size(UIKit.Button("Close", card, ClubVocabulary.Close, () => { sfx.Play(Sfx.Click); Show(actionsOverlay, false); }, UIKit.TextDim), ClubMetrics.Button);
         }
 
         Button ActionButton(RectTransform card, string name, string text, Color accent, Action action)
@@ -502,7 +507,7 @@ namespace KevChess.Game.UI
                 Show(actionsOverlay, false);
                 action();
             }, accent, 38);
-            UIKit.Size(b, 104);
+            UIKit.Size(b, ClubMetrics.Button);
             return b;
         }
 
@@ -571,7 +576,7 @@ namespace KevChess.Game.UI
 
         void BuildToast()
         {
-            var panel = UIKit.Panel("Toast", transform, UIKit.GlassStrong, true, UIKit.Cyan);
+            var panel = UIKit.Felt("Toast", transform);
             panel.raycastTarget = false;
             toastRect = panel.rectTransform;
             UIKit.Anchor(toastRect, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0, 210), new Vector2(860, 96));
@@ -590,9 +595,7 @@ namespace KevChess.Game.UI
         public void Toast(string message, Color accent)
         {
             toastText.text = message;
-            toastText.color = Color.Lerp(UIKit.Text, accent, 0.35f);
-            var outline = toastRect.Find("Outline");
-            if (outline != null) outline.GetComponent<Image>().color = accent * new Color(1, 1, 1, 0.7f);
+            toastText.color = accent;
             toastRect.anchoredPosition = new Vector2(0, reviewing ? 330 : 210);
             toastRect.gameObject.SetActive(true);
             toastRect.SetAsLastSibling();

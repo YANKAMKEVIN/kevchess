@@ -1,8 +1,8 @@
 # KevChess — état du projet
 
-Jeu d'échecs 3D original pour Android, iOS et macOS. Direction artistique « cristal / néon », tout généré par code (aucun modèle ni son importé).
+Jeu d'échecs 3D original pour Android, iOS et macOS. Interface « feuille de partie de club d'échecs » depuis la version 0.2.0 (2026-12-07, voir `docs/tech/identite-visuelle.md`) ; plateau 3D au thème « Club » par défaut, les thèmes « cristal / néon » restent au choix. Tout généré par code (aucun modèle ni son importé ; seule la police Old Standard TT, sous OFL, est embarquée).
 
-Dernière mise à jour : 2026-11-22.
+Dernière mise à jour : 2026-12-07 (identité visuelle, version 0.2.0).
 
 Dépôt : https://github.com/YANKAMKEVIN/kevchess (public depuis le 2026-11-22, CI GitHub « Tests » sur chaque push).
 
@@ -15,7 +15,7 @@ Dépôt : https://github.com/YANKAMKEVIN/kevchess (public depuis le 2026-11-22, 
 | Stockfish | **Intégré à l'APK Android le 2026-11-21** (décision de Kevin, en connaissance de cause : GPL v3, poids) ; l'IA maison reste le moteur par défaut, Stockfish se choisit dans les Réglages |
 | Licence | Code de KevChess sous **GNU GPL v3 ou ultérieure** (`GPL-3.0-or-later`, comme Stockfish ; décisions de Kevin du 2026-11-22, fichier `LICENSE` = texte de la GPL v3) ; dépôt public |
 | Plus tard | Jeu en ligne en V2 |
-| DA | Cristal / néon futuriste, la 3D doit se ressentir (perspective, reflets, ombres, bloom, parallaxe) |
+| DA | Interface : feuille de partie de club d'échecs (feutre vert, papier crème, encre, brique ; police Old Standard TT ; fiches à coin corné ; verbe « Ouvrir la partie » ; pendule mécanique). Plateau : thème « Club » par défaut, thèmes néon au choix ; la 3D doit se ressentir (perspective, reflets, ombres, parallaxe) |
 | Caméra | Orbite libre (glisser), pincer/molette = zoom, double-tap = recentrer ; bouton « Vue » |
 | Contrôles | Toucher une pièce puis une case (coups légaux surlignés), ou glisser-déposer la pièce ; un geste commencé hors d'une pièce jouable fait tourner la caméra |
 | Identifiant | `com.kevinyankam.kevchess` |
@@ -33,6 +33,7 @@ Assets/KevChess/
     Match/   MatchController (tours humain/IA, annulation, indice, sauvegarde PlayerPrefs), BoardInteraction, AIAdapter, AndroidUciTransport (Stockfish lancé par ProcessBuilder)
     Input/   PointerInput (tactile EnhancedTouch + souris → tap / double-tap / glisser / pincer)
     Camera/  OrbitCamera (orbite lissée, cadrage portrait/paysage, respiration, parallaxe accéléromètre)
+    Theme/   identité « club d'échecs » : ClubPalette, ClubVocabulary, ClubMetrics, ClockDial, ClubShapes (C# pur, testés) ; ClubTheme, ClubSurface, ClubText, ClubImage, ClubPendulum (Unity)
     UI/      Hud (uGUI construit par code : bandeau joueurs + horloge, statut, coups, ouverture, menu, IA, promotion, fin de partie), Hud.Screens (réglages, puzzles, analyse, statistiques, nulle), Hud.Review (mode revue), GamePrefs (préférences PlayerPrefs)
     Audio/   SoundBank (sons de verre/cristal synthétisés), Haptics (vibrations Android, désactivables)
     App/     KevChessApp : point d'entrée, se crée seul au chargement de la scène
@@ -41,7 +42,8 @@ Assets/KevChess/
   AI/Fantasy/    IA du mode Légendes (FantasyEvaluator, FantasySearcher, FantasyAI)
   Game/Visuals/Fantasy/  personnages procéduraux (CharacterRig, FantasyPieceFactory, FantasyPieceView, FantasyFx)
   Editor/    BuildScript (configuration + builds Android/macOS en ligne de commande)
-tests/KevChess.Tests/  tests NUnit hors Unity (Core + AI)
+tests/KevChess.Tests/  tests NUnit hors Unity (Core + AI + Theme)
+Assets/KevChess/Resources/Fonts/  Old Standard TT (romain, gras, italique) et sa licence OFL
 ```
 
 `Core` et `AI` n'ont aucune dépendance à Unity : ils se testent avec le SDK .NET 8 livré dans Unity.
@@ -52,7 +54,7 @@ tests/KevChess.Tests/  tests NUnit hors Unity (Core + AI)
 cd ~/dev/kevchess/tests/KevChess.Tests && DOTNET_CLI_TELEMETRY_OPTOUT=1 /Applications/Unity/Hub/Editor/6000.6.3f1/Unity.app/Contents/Resources/Scripting/DotNetSdk/dotnet test
 ```
 
-365 tests verts (≈ 30 s ; 297 avant l'adaptateur UCI, 44 tests UCI ajoutés le 2026-11-21, 1 pour le coût du dragon, 5 pour le binaire Stockfish embarqué (empreinte, alignement 16 Kio, recette de build) et ses licences, 5 pour la barre des pouvoirs repliable 2 pour l'icône d'application et 3 pour la licence GPL v3 ou ultérieure de KevChess le 2026-11-22, puis 8 de la QA profonde du 2026-11-22 : roque d'une tour gelée, prise en passant sur un gouffre, invariants sur 300 parties aléatoires, moteur UCI hors service fermé), dont 48 pour le mode Légendes (règles, équivalence perft avec le classique sans énergie, plateau vivant, sauvegarde, IA). Classique : perft sur 6 positions de référence (jusqu'à profondeur 5), roque, en passant, promotion, clouage, mat, pat, 50 coups, triple répétition, matériel insuffisant, SAN, PGN, hachage incrémental ; IA : mats en 1/2, pas de dame en prise, pat évité, coups légaux, limite de temps, annulation, symétrie de l'évaluation, Maître bat Débutant.
+409 tests verts (≈ 30 s ; 44 pour l'identité visuelle le 2026-12-07 : palette, contrastes WCAG, vocabulaire, glyphes réellement présents dans la police, formes, pendule ; avant cela 365 : 297 avant l'adaptateur UCI, 44 tests UCI ajoutés le 2026-11-21, 1 pour le coût du dragon, 5 pour le binaire Stockfish embarqué (empreinte, alignement 16 Kio, recette de build) et ses licences, 5 pour la barre des pouvoirs repliable 2 pour l'icône d'application et 3 pour la licence GPL v3 ou ultérieure de KevChess le 2026-11-22, puis 8 de la QA profonde du 2026-11-22 : roque d'une tour gelée, prise en passant sur un gouffre, invariants sur 300 parties aléatoires, moteur UCI hors service fermé), dont 48 pour le mode Légendes (règles, équivalence perft avec le classique sans énergie, plateau vivant, sauvegarde, IA). Classique : perft sur 6 positions de référence (jusqu'à profondeur 5), roque, en passant, promotion, clouage, mat, pat, 50 coups, triple répétition, matériel insuffisant, SAN, PGN, hachage incrémental ; IA : mats en 1/2, pas de dame en prise, pat évité, coups légaux, limite de temps, annulation, symétrie de l'évaluation, Maître bat Débutant.
 
 Perf IA (Mac, .NET) : ~1,1–1,5 M nœuds/s, profondeur 10 en < 1 s depuis la position initiale.
 

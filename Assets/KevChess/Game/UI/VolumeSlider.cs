@@ -1,5 +1,6 @@
 using System;
 using KevChess.Core.Ux;
+using KevChess.Game.Theme;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
@@ -22,7 +23,10 @@ namespace KevChess.Game.UI
             hit.color = new Color(0, 0, 0, 0); // zone de toucher plus haute que la piste
             var s = root.gameObject.AddComponent<VolumeSlider>();
 
-            var back = UIKit.Panel("Track", root, new Color(0.08f, 0.10f, 0.20f, 0.85f), true, accent);
+            // Glissière de papier, remplie de brique, pion rond de papier cerclé d'encre.
+            var back = UIKit.Rect("Track", root).gameObject.AddComponent<Image>();
+            back.sprite = ClubTheme.Get(ClubShape.Sheet);
+            back.type = Image.Type.Sliced;
             back.raycastTarget = false;
             s.track = back.rectTransform;
             s.track.anchorMin = new Vector2(0f, 0.5f);
@@ -30,20 +34,23 @@ namespace KevChess.Game.UI
             s.track.offsetMin = new Vector2(30, -14);
             s.track.offsetMax = new Vector2(-30, 14);
 
-            var f = UIKit.Panel("Fill", s.track, accent * new Color(1f, 1f, 1f, 0.75f), false);
+            var f = UIKit.Rect("Fill", s.track).gameObject.AddComponent<Image>();
+            f.sprite = ClubTheme.White;
+            f.color = ClubTheme.Brick;
             f.raycastTarget = false;
             s.fill = f.rectTransform;
             s.fill.anchorMin = Vector2.zero;
             s.fill.anchorMax = new Vector2(0f, 1f);
-            s.fill.offsetMin = new Vector2(3, 3);
-            s.fill.offsetMax = new Vector2(-3, -3);
+            s.fill.offsetMin = new Vector2(4, 4);
+            s.fill.offsetMax = new Vector2(-4, -4);
 
-            var k = UIKit.Panel("Knob", s.track, UIKit.Text, true, accent);
+            var k = UIKit.Rect("Knob", s.track).gameObject.AddComponent<Image>();
+            k.sprite = ClubTheme.Get(ClubShape.Disc);
             k.raycastTarget = false;
             s.knob = k.rectTransform;
             s.knob.anchorMin = s.knob.anchorMax = new Vector2(0f, 0.5f);
             s.knob.pivot = new Vector2(0.5f, 0.5f);
-            s.knob.sizeDelta = new Vector2(52, 52);
+            s.knob.sizeDelta = new Vector2(56, 56);
             return s;
         }
 

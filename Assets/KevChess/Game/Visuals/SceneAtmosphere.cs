@@ -103,6 +103,12 @@ namespace KevChess.Game.Visuals
             if (_accentBlack != null) _accentBlack.color = NeonPalette.BlackGlow;
             if (_accentWhite != null) _accentWhite.color = NeonPalette.WhiteGlow;
             if (_rim != null) _rim.color = Color.Lerp(NeonPalette.Indigo, Color.white, 0.2f);
+            RenderSettings.fogColor = NeonPalette.Fog;
+            if (targetCamera != null)
+            {
+                targetCamera.backgroundColor = NeonPalette.Fog;
+                targetCamera.clearFlags = useNebulaSky && VisualTheme.Palette.Nebula ? CameraClearFlags.Skybox : CameraClearFlags.SolidColor;
+            }
             if (_motes != null)
             {
                 var main = _motes.main;

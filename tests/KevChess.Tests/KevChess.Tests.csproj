@@ -10,6 +10,12 @@
   <ItemGroup>
     <Compile Include="../../Assets/KevChess/Core/**/*.cs" Link="Core/%(RecursiveDir)%(Filename)%(Extension)" />
     <Compile Include="../../Assets/KevChess/AI/**/*.cs" Link="AI/%(RecursiveDir)%(Filename)%(Extension)" />
+    <!-- Identité « feuille de partie de club » : fichiers purs (sans UnityEngine) de Game/Theme, pour ClubThemeTests. -->
+    <Compile Include="../../Assets/KevChess/Game/Theme/ClubPalette.cs" Link="Theme/ClubPalette.cs" />
+    <Compile Include="../../Assets/KevChess/Game/Theme/ClubVocabulary.cs" Link="Theme/ClubVocabulary.cs" />
+    <Compile Include="../../Assets/KevChess/Game/Theme/ClubMetrics.cs" Link="Theme/ClubMetrics.cs" />
+    <Compile Include="../../Assets/KevChess/Game/Theme/ClubShapes.cs" Link="Theme/ClubShapes.cs" />
+    <Compile Include="../../Assets/KevChess/Game/Theme/ClockDial.cs" Link="Theme/ClockDial.cs" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.11.1" />
