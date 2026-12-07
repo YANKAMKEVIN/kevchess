@@ -8,6 +8,7 @@ using KevChess.Game.Audio;
 using KevChess.Game.CameraRig;
 using KevChess.Game.Match;
 using KevChess.Game.UI;
+using KevChess.Game.Theme;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -260,7 +261,7 @@ namespace KevChess.Game.Legends
             UIKit.HStack(buttons, 16);
             UIKit.Button("Cancel", buttons, "Annuler", () => { sfx.Play(Sfx.Click); interaction.CancelPower(); }, UIKit.TextDim, 32);
             confirmYes = UIKit.Button("Yes", buttons, "Confirmer", () => { sfx.Play(Sfx.Click); interaction.ConfirmPower(); }, UIKit.Cyan, 32);
-            ((Image)confirmYes.targetGraphic).color = UIKit.Cyan * new Color(0.55f, 0.55f, 0.55f, 1f);
+            UIKit.Primary(confirmYes);
             confirmBox.SetActive(false);
 
             strips[1] = BuildStrip(safeRoot, "BottomStrip", PowerBarFold.StripBottom(powersCollapsed), true);
@@ -380,10 +381,11 @@ namespace KevChess.Game.Legends
             strip.Energy.color = full ? Gold : UIKit.TextDim;
             float pulse = full ? 0.75f + 0.25f * Mathf.Sin(Time.unscaledTime * 6f) : 1f;
             for (int i = 0; i < strip.Gauge.Length; i++)
-                strip.Gauge[i].color = i < e ? (full ? Gold : accent) * new Color(pulse, pulse, pulse, 0.95f) : new Color(1, 1, 1, 0.08f);
+                strip.Gauge[i].color = i < e ? (full ? ClubTheme.Paper : ClubTheme.Brick) * new Color(pulse, pulse, pulse, 1f) : new Color(1, 1, 1, 0.15f);
             bool toMove = game.SideToMove == side && !game.IsOver;
-            strip.Accent.color = toMove ? accent : accent * new Color(1, 1, 1, 0.25f);
-            strip.Panel.color = toMove ? new Color(0.08f, 0.10f, 0.18f, 0.95f) : SurfaceSoft;
+            // Identité « club » : le camp au trait est souligné de brique, l'autre reste sur un feutre plus sombre.
+            strip.Accent.color = toMove ? ClubTheme.Brick : new Color(1f, 1f, 1f, 0.12f);
+            strip.Panel.color = toMove ? Color.white : new Color(0.78f, 0.78f, 0.78f, 1f);
         }
 
         static string LastActionLine(FantasyGame game)
@@ -482,7 +484,8 @@ namespace KevChess.Game.Legends
                 bool on = humanTurn && (available || active);
                 c.Name.color = on ? UIKit.Text : UIKit.TextDim * new Color(1, 1, 1, 0.7f);
                 c.State.color = active ? c.Accent : on ? UIKit.TextDim : UIKit.TextDim * new Color(1, 1, 1, 0.6f);
-                c.Background.color = active ? c.Accent * new Color(0.42f, 0.42f, 0.42f, 1f) : on ? new Color(0.09f, 0.11f, 0.20f, 0.95f) : new Color(0.05f, 0.06f, 0.10f, 0.75f);
+                UIKit.Select(c.Button, active);
+                c.Background.color = on || active ? Color.white : new Color(1f, 1f, 1f, 0.6f);
             }
 
             powerHint.text = ToolHint(interaction.Tool, interaction.IsTargeting, interaction.ArmedSquare);
@@ -572,7 +575,9 @@ namespace KevChess.Game.Legends
         {
             var root = UIKit.Rect(name, transform);
             UIKit.Stretch(root);
-            root.gameObject.AddComponent<Image>().color = fullPage ? new Color(0.02f, 0.02f, 0.05f, 1f) : new Color(0.01f, 0.01f, 0.04f, 0.80f);
+            var dim = root.gameObject.AddComponent<Image>();
+            dim.sprite = ClubTheme.White;
+            dim.color = ClubTheme.ToColor(ClubPalette.FeltDeep, fullPage ? 1f : 0.78f);
             var panel = UIKit.Panel("Card", root, fullPage ? new Color(0, 0, 0, 0) : new Color(0.03f, 0.03f, 0.07f, 0.98f), !fullPage, accent);
             UIKit.Anchor(panel.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(width, height));
             card = panel.rectTransform;
@@ -662,8 +667,8 @@ namespace KevChess.Game.Legends
             rulesText.lineSpacing = 1.15f;
 
                         var play = UIKit.Button("Play", card, "Commencer la partie →", StartFromSetup, UIKit.Cyan, 38);
-            ((Image)play.targetGraphic).color = UIKit.Cyan * new Color(0.5f, 0.5f, 0.5f, 1f);
-            UIKit.Size(play, 110);
+            UIKit.Primary(play);
+            UIKit.Size(play, ClubMetrics.Primary);
             var row = Row(card, "Secondary", 96);
             resumeButton = UIKit.Button("Resume", row, "Reprendre la partie", () =>
             {
@@ -687,9 +692,7 @@ namespace KevChess.Game.Legends
 
         static void Highlight(Button b, bool on)
         {
-            ((Image)b.targetGraphic).color = on ? new Color(0.10f, 0.32f, 0.38f, 1f) : new Color(0.07f, 0.08f, 0.14f, 0.95f);
-            var t = b.GetComponentInChildren<Text>();
-            if (t != null) t.color = on ? UIKit.Text : UIKit.TextDim;
+            UIKit.Select(b, on);
         }
 
         void StartFromSetup()
@@ -772,7 +775,7 @@ namespace KevChess.Game.Legends
             UIKit.Size(endTitle, 110);
             endReason = UIKit.Label("Reason", card, "", 38, UIKit.TextDim);
             UIKit.Size(endReason, 60);
-            UIKit.Size(UIKit.Button("Replay", card, "Rejouer", () => { sfx.Play(Sfx.Click); ShowOverlay(endOverlay, false); match.StartNew(match.Settings); }, UIKit.Cyan), 110);
+            UIKit.Size(UIKit.Button("Replay", card, ClubVocabulary.Rematch, () => { sfx.Play(Sfx.Click); ShowOverlay(endOverlay, false); match.StartNew(match.Settings); }, UIKit.Cyan), 110);
             UIKit.Size(UIKit.Button("Review", card, "Voir le plateau", () => { sfx.Play(Sfx.Click); ShowOverlay(endOverlay, false); }, UIKit.TextDim), 100);
             UIKit.Size(UIKit.Button("ToMenu", card, "Réglages", () => { sfx.Play(Sfx.Click); ShowOverlay(endOverlay, false); ShowSetup(true); }, UIKit.TextDim), 100);
         }

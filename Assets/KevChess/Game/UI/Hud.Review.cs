@@ -6,6 +6,7 @@ using KevChess.Core;
 using KevChess.Core.Ux;
 using KevChess.Game.Audio;
 using KevChess.Game.Match;
+using KevChess.Game.Theme;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -53,18 +54,18 @@ namespace KevChess.Game.UI
 
         void BuildReviewBar()
         {
-            var bar = UIKit.Panel("ReviewBar", hudGroup.transform, UIKit.Glass, true, UIKit.Magenta);
+            var bar = UIKit.Felt("ReviewBar", hudGroup.transform);
             reviewBar = bar.gameObject;
-            UIKit.Anchor(bar.rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0, 28), new Vector2(1040, 140));
-            var h = UIKit.HStack(bar.rectTransform, 12, 16);
+            UIKit.Anchor(bar.rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0, 24), new Vector2(1040, ClubMetrics.BottomBar));
+            var h = UIKit.HStack(bar.rectTransform, 10, 14);
             h.childForceExpandWidth = false;
-            UIKit.Size(UIKit.Button("Close", bar.transform, "Fermer", () => { sfx.Play(Sfx.Click); ExitReview(); }, UIKit.Magenta, 34), -1, 160);
-            reviewFirst = ReviewButton(bar.transform, "First", "|◀", () => ShowReviewPly(0));
-            reviewPrev = ReviewButton(bar.transform, "Prev", "◀", () => ShowReviewPly(reviewPly - 1));
-            reviewCounter = UIKit.Label("Counter", bar.transform, "", 34, UIKit.Text, TextAnchor.MiddleCenter, FontStyle.Bold);
+            UIKit.Size(UIKit.Button("Close", bar.transform, ClubVocabulary.Close, () => { sfx.Play(Sfx.Click); ExitReview(); }, UIKit.Magenta, 32), -1, 170);
+            reviewFirst = ReviewButton(bar.transform, "First", ClubVocabulary.ReviewFirst, () => ShowReviewPly(0));
+            reviewPrev = ReviewButton(bar.transform, "Prev", ClubVocabulary.ReviewPrev, () => ShowReviewPly(reviewPly - 1));
+            reviewCounter = UIKit.Label("Counter", bar.transform, "", 34, UIKit.Text, TextAnchor.MiddleCenter, FontStyle.Italic);
             UIKit.Size(reviewCounter, -1, 100, 1);
-            reviewNext = ReviewButton(bar.transform, "Next", "▶", () => ShowReviewPly(reviewPly + 1));
-            reviewLast = ReviewButton(bar.transform, "Last", "▶|", () => ShowReviewPly(match.Game.Moves.Count));
+            reviewNext = ReviewButton(bar.transform, "Next", ClubVocabulary.ReviewNext, () => ShowReviewPly(reviewPly + 1));
+            reviewLast = ReviewButton(bar.transform, "Last", ClubVocabulary.ReviewLast, () => ShowReviewPly(match.Game.Moves.Count));
             reviewBar.SetActive(false);
 
             // Dans la barre, pour ne pas empiéter sur le plateau.
@@ -84,7 +85,7 @@ namespace KevChess.Game.UI
         Button ReviewButton(Transform parent, string name, string text, Action onClick)
         {
             var b = UIKit.Button(name, parent, text, () => { sfx.Play(Sfx.Click); onClick(); }, null, 40);
-            UIKit.Size(b, -1, 112);
+            UIKit.Size(b, -1, ClubMetrics.MinTouch);
             return b;
         }
 
@@ -175,7 +176,7 @@ namespace KevChess.Game.UI
             UIKit.Size(bar.parent.GetComponent<Image>(), 56);
             analysisFill = bar;
             UIKit.Size(UIKit.Label("Hint", progress, "Le moteur évalue chaque position de la partie.", 30, UIKit.TextDim), 50);
-            UIKit.Size(UIKit.Button("Cancel", progress, "Annuler", () => { sfx.Play(Sfx.Click); CloseAnalysis(); }, UIKit.TextDim), 100);
+            UIKit.Size(UIKit.Button("Cancel", progress, "Annuler", () => { sfx.Play(Sfx.Click); CloseAnalysis(); }, UIKit.TextDim), ClubMetrics.Button);
 
             // Résultats.
             var results = UIKit.Rect("Results", card);
@@ -186,7 +187,7 @@ namespace KevChess.Game.UI
             rl.preferredHeight = 1100;
 
             // Courbe d'avantage coup par coup ; toucher la courbe ouvre la revue sur ce coup.
-            var curvePanel = UIKit.Panel("Curve", results, UIKit.Glass, true, UIKit.Magenta);
+            var curvePanel = UIKit.Sheet("Curve", results);
             UIKit.Size(curvePanel, 220);
             var curveRt = UIKit.Rect("Graph", curvePanel.transform);
             UIKit.Stretch(curveRt, 14, 14, 14, 14);
@@ -226,15 +227,15 @@ namespace KevChess.Game.UI
             analysisEmpty = UIKit.Label("Empty", analysisList, "Aucune erreur ni gaffe. Bravo !", 32, UIKit.Cyan);
             UIKit.Size(analysisEmpty, 80);
 
-            UIKit.Size(UIKit.Button("Close", results, "Fermer", () => { sfx.Play(Sfx.Click); CloseAnalysis(); }, UIKit.TextDim), 100);
+            UIKit.Size(UIKit.Button("Close", results, ClubVocabulary.Close, () => { sfx.Play(Sfx.Click); CloseAnalysis(); }, UIKit.TextDim), ClubMetrics.Button);
         }
 
         Text AccuracyCard(RectTransform parent, string side, Color accent)
         {
-            var card = UIKit.Panel(side, parent, UIKit.Glass, true, accent);
+            var card = UIKit.Sheet(side, parent);
             var sideLabel = UIKit.Label("Side", card.transform, side, 28, UIKit.TextDim);
             UIKit.Stretch(sideLabel.rectTransform, 0, 72, 0, 8);
-            var value = UIKit.Label("Value", card.transform, "", 46, accent, TextAnchor.MiddleCenter, FontStyle.Bold);
+            var value = UIKit.Label("Value", card.transform, "", 46, accent, TextAnchor.MiddleCenter, FontStyle.Italic);
             UIKit.Stretch(value.rectTransform, 0, 8, 0, 40);
             return value;
         }
@@ -324,10 +325,10 @@ namespace KevChess.Game.UI
                               (string.IsNullOrEmpty(v.BestSan) ? "" : "  ·  mieux : " + GamePrefs.San(v.BestSan));
                 var row = UIKit.Button("Verdict" + v.Ply, analysisList, text, () => { sfx.Play(Sfx.Click); OpenVerdict(verdict); },
                     blunder ? UIKit.Danger : Orange, 32);
-                UIKit.Size(row, 84);
+                UIKit.Size(row, ClubMetrics.Row);
                 var label = row.GetComponentInChildren<Text>();
                 label.alignment = TextAnchor.MiddleLeft;
-                UIKit.Stretch(label.rectTransform, 24, 4, 24, 4);
+                UIKit.Stretch(label.rectTransform, 36, 4, 28, 4);
             }
             analysisScroll.verticalNormalizedPosition = 1f;
         }
@@ -344,8 +345,9 @@ namespace KevChess.Game.UI
             if (curveTexture == null)
                 curveTexture = new Texture2D(w, h, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
             var px = new Color32[w * h];
-            Color32 white = UIKit.Cyan * new Color(1, 1, 1, 0.38f), black = UIKit.Magenta * new Color(1, 1, 1, 0.38f);
-            Color32 line = UIKit.Text, middle = UIKit.TextDim * new Color(1, 1, 1, 0.45f), empty = new Color32(0, 0, 0, 0);
+            // Sur la feuille : avantage des Blancs en papier ombré, des Noirs en encre légère, courbe à la brique.
+            Color32 white = ClubTheme.ToColor(ClubPalette.PaperShade), black = ClubTheme.ToColor(ClubPalette.Ink, 0.28f);
+            Color32 line = ClubTheme.ToColor(ClubPalette.BrickDeep), middle = ClubTheme.ToColor(ClubPalette.InkSoft, 0.6f), empty = new Color32(0, 0, 0, 0);
             for (int i = 0; i < px.Length; i++)
             {
                 switch (codes[i])
@@ -369,12 +371,14 @@ namespace KevChess.Game.UI
                 if (v.Quality != MoveQuality.Erreur && v.Quality != MoveQuality.Gaffe) continue;
                 int index = v.Ply + 1;
                 var dot = UIKit.Rect("Dot" + v.Ply, curveDots).gameObject.AddComponent<Image>();
-                dot.sprite = UIKit.Glow;
+                // Losange d'encre (gaffe) ou de brique (erreur), comme une annotation au crayon.
+                dot.sprite = ClubTheme.White;
                 dot.raycastTarget = false;
-                dot.color = v.Quality == MoveQuality.Gaffe ? UIKit.Danger : Orange;
+                dot.color = v.Quality == MoveQuality.Gaffe ? ClubTheme.Ink : ClubTheme.Brick;
+                dot.rectTransform.localRotation = Quaternion.Euler(0, 0, 45f);
                 float x = EvalCurve.X(index, curvePoints.Length), y = 0.5f + 0.5f * curvePoints[index];
                 UIKit.Anchor(dot.rectTransform, new Vector2(x, y), new Vector2(0.5f, 0.5f), Vector2.zero,
-                    Vector2.one * (v.Quality == MoveQuality.Gaffe ? 40f : 30f));
+                    Vector2.one * (v.Quality == MoveQuality.Gaffe ? 22f : 16f));
             }
         }
 

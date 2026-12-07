@@ -18,6 +18,13 @@ namespace KevChess.Game.Visuals
 
         // Surbrillances.
         public Color Selection, LegalMove, Capture, LastMove, Check;
+
+        // Ambiance : teinte et exposition du ciel, brouillard et fond de caméra.
+        public Color SkyTint = new Color(0.5f, 0.5f, 0.5f, 1f);
+        public float SkyExposure = 1.6f;
+        public Color Fog = new Color(0.028f, 0.018f, 0.065f);
+        /// <summary>Faux : pas de ciel nébuleuse, la caméra se vide sur la couleur du brouillard (salle de club).</summary>
+        public bool Nebula = true;
     }
 
     /// <summary>
@@ -28,9 +35,12 @@ namespace KevChess.Game.Visuals
     public static class VisualTheme
     {
         /// <summary>Noms affichables, dans l'ordre des index.</summary>
-        public static readonly string[] Names = { "Néon", "Aurore", "Émeraude", "Glace & Braise" };
+        public static readonly string[] Names = { "Néon", "Aurore", "Émeraude", "Glace & Braise", "Club" };
 
-        static readonly ThemePalette[] Palettes = { Neon(), Aurore(), Emeraude(), GlaceBraise() };
+        /// <summary>Thème par défaut d'un nouveau joueur : « Club » (noyer, érable, ivoire, ébène sur feutre vert).</summary>
+        public const int DefaultIndex = 4;
+
+        static readonly ThemePalette[] Palettes = { Neon(), Aurore(), Emeraude(), GlaceBraise(), Club() };
 
         static int _current;
         static bool _highContrast;
@@ -116,6 +126,24 @@ namespace KevChess.Game.Visuals
             Labels = C(0.55f, 1.00f, 0.75f), Abyss = C(0.08f, 0.40f, 0.26f),
             Selection = C(0.55f, 1.00f, 0.78f), LegalMove = C(0.50f, 1.00f, 0.75f), Capture = C(1.00f, 0.30f, 0.40f),
             LastMove = C(1.00f, 0.80f, 0.35f), Check = C(1.00f, 0.05f, 0.08f),
+        };
+
+        /// <summary>
+        /// Club d'échecs (identité « feuille de partie ») : plateau de noyer et d'érable, pièces d'ivoire et d'ébène, reflets
+        /// brique et crème, salle baignée de feutre vert.
+        /// </summary>
+        static ThemePalette Club() => new ThemePalette
+        {
+            Name = "Club",
+            WhiteBody = C(0.90f, 0.85f, 0.74f), WhiteBodyEmission = C(0.06f, 0.05f, 0.035f), WhiteGlow = C(0.94f, 0.86f, 0.70f),
+            BlackBody = C(0.05f, 0.045f, 0.04f), BlackBodyEmission = C(0.03f, 0.012f, 0.008f), BlackGlow = C(0.71f, 0.27f, 0.17f),
+            BoardDark = C(0.22f, 0.12f, 0.07f, 0.96f), BoardDarkEmission = C(0.02f, 0.01f, 0.005f),
+            BoardLight = C(0.74f, 0.60f, 0.42f, 0.96f), BoardLightEmission = C(0.06f, 0.045f, 0.03f),
+            Grid = C(0.36f, 0.21f, 0.12f), Lip = C(0.48f, 0.27f, 0.15f), Side = C(0.12f, 0.23f, 0.17f),
+            Labels = C(0.94f, 0.90f, 0.82f), Abyss = C(0.12f, 0.23f, 0.17f),
+            Selection = C(0.94f, 0.90f, 0.82f), LegalMove = C(0.94f, 0.90f, 0.82f), Capture = C(0.71f, 0.27f, 0.17f),
+            LastMove = C(0.85f, 0.66f, 0.35f), Check = C(0.85f, 0.16f, 0.10f),
+            SkyTint = C(0.30f, 0.62f, 0.44f), SkyExposure = 1.5f, Fog = C(0.075f, 0.16f, 0.115f), Nebula = false,
         };
 
         static ThemePalette GlaceBraise() => new ThemePalette

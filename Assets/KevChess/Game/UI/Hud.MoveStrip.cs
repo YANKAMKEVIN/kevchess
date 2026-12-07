@@ -2,14 +2,15 @@ using System.Collections.Generic;
 using KevChess.Core;
 using KevChess.Core.Ux;
 using KevChess.Game.Audio;
+using KevChess.Game.Theme;
 using UnityEngine;
 using UnityEngine.UI;
 
 namespace KevChess.Game.UI
 {
     /// <summary>
-    /// Ligne des coups sous le statut : derniers demi-coups touchables (revue sur ce coup), le dernier en couleur d'accent ;
-    /// un appui long ouvre la liste complète des coups.
+    /// Bande de feuille de partie sous le statut : derniers demi-coups écrits à la main, touchables (revue sur ce coup), le
+    /// dernier à l'encre brique ; un appui long ouvre la feuille complète des coups.
     /// </summary>
     public sealed partial class Hud
     {
@@ -24,14 +25,19 @@ namespace KevChess.Game.UI
 
         void BuildMoveStrip()
         {
-            movesRow = UIKit.Rect("Moves", hudGroup.transform);
-            UIKit.Anchor(movesRow, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0, -246), new Vector2(1000, 44));
+            var sheet = UIKit.Sheet("MovesSheet", hudGroup.transform);
+            UIKit.Anchor(sheet.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0, -288), new Vector2(1000, 58));
+            sheet.raycastTarget = false;
+            var margin = UIKit.Rule("Margin", sheet.transform, ClubTheme.Brick, 4);
+            UIKit.Anchor(margin.rectTransform, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(22, 0), new Vector2(4, 58));
+            movesRow = UIKit.Rect("Moves", sheet.transform);
+            UIKit.Stretch(movesRow, 36, 0, 16, 0);
             var h = UIKit.HStack(movesRow, 18);
             h.childForceExpandWidth = false;
             for (int i = 0; i < StripPlies; i++)
             {
                 int slot = i;
-                var t = UIKit.Label("Ply" + i, movesRow, "", 30, UIKit.TextDim);
+                var t = UIKit.Label("Ply" + i, movesRow, "", 32, UIKit.TextDim, TextAnchor.MiddleCenter, FontStyle.Italic);
                 t.horizontalOverflow = HorizontalWrapMode.Overflow;
                 t.raycastTarget = true; // touchable
                 var press = t.gameObject.AddComponent<LongPress>();
@@ -75,13 +81,13 @@ namespace KevChess.Game.UI
 
         void BuildMoveList()
         {
-            moveListOverlay = Overlay("MoveList", out var card, 900, 1500, UIKit.Cyan);
+            moveListOverlay = Overlay("MoveList", out var card, 940, 1500, UIKit.Cyan);
             UIKit.VStack(card, 16, 44);
-            UIKit.Size(UIKit.Label("Title", card, "Coups de la partie", 64, UIKit.Cyan, TextAnchor.MiddleCenter, FontStyle.Bold), 90);
+            UIKit.Size(UIKit.Label("Title", card, "Feuille de partie", 64, UIKit.Cyan, TextAnchor.MiddleCenter, FontStyle.Bold), 90);
             UIKit.Size(UIKit.Label("Hint", card, "Toucher un coup pour revoir la position", 30, UIKit.TextDim), 44);
             moveListContent = UIKit.ScrollList("List", card, 8, out moveListScroll);
             UIKit.Size(moveListScroll, 1100).flexibleHeight = 1;
-            UIKit.Size(UIKit.Button("Close", card, "Fermer", () => { sfx.Play(Sfx.Click); Show(moveListOverlay, false); }, UIKit.TextDim), 100);
+            UIKit.Size(UIKit.Button("Close", card, ClubVocabulary.Close, () => { sfx.Play(Sfx.Click); Show(moveListOverlay, false); }, UIKit.TextDim), ClubMetrics.Button);
         }
 
         void OpenMoveList()
@@ -97,8 +103,8 @@ namespace KevChess.Game.UI
                 var line = UIKit.Rect("Move" + row.number, moveListContent);
                 var hs = UIKit.HStack(line, 12);
                 hs.childForceExpandWidth = false;
-                UIKit.Size(line.gameObject.AddComponent<LayoutElement>(), 80);
-                UIKit.Size(UIKit.Label("Number", line, row.number + ".", 34, UIKit.TextDim, TextAnchor.MiddleRight), -1, 110);
+                UIKit.Size(line.gameObject.AddComponent<LayoutElement>(), ClubMetrics.Row);
+                UIKit.Size(UIKit.Label("Number", line, row.number + ".", 34, UIKit.TextDim, TextAnchor.MiddleRight, FontStyle.Italic), -1, 110);
                 MoveListCell(line, row.white, current, UIKit.Cyan);
                 MoveListCell(line, row.black, current, UIKit.Magenta);
             }
@@ -111,7 +117,7 @@ namespace KevChess.Game.UI
         {
             if (token.Ply < 0)
             {
-                UIKit.Size(UIKit.Label("Empty", line, "…", 34, UIKit.TextDim), -1, 330);
+                UIKit.Size(UIKit.Label("Empty", line, "…", 34, UIKit.TextDim), -1, 340);
                 return;
             }
             int ply = token.Ply;
@@ -121,8 +127,9 @@ namespace KevChess.Game.UI
                 Show(moveListOverlay, false);
                 if (reviewing) ShowReviewPly(ply + 1);
                 else EnterReview(ply + 1);
-            }, accent, 34);
-            UIKit.Size(b, -1, 330);
+            }, accent, 36);
+            ClubTheme.SetStyle(b.transform.Find("Label").GetComponent<Text>(), FontStyle.Italic);
+            UIKit.Size(b, -1, 340);
             if (ply == current) Highlight(b, true, accent);
         }
     }

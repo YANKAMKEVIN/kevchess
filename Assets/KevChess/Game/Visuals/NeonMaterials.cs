@@ -16,7 +16,7 @@ namespace KevChess.Game.Visuals
         public static Color LastMove => VisualTheme.Palette.LastMove;
         public static Color Check => VisualTheme.Palette.Check;
         public static Color Indigo => VisualTheme.Palette.Side;
-        public static readonly Color Fog = new Color(0.028f, 0.018f, 0.065f);
+        public static Color Fog => VisualTheme.Palette.Fog;
 
         public static Color Glow(bool white) => white ? WhiteGlow : BlackGlow;
     }
@@ -143,6 +143,13 @@ namespace KevChess.Game.Visuals
         {
             for (int i = 0; i < _themed.Length; i++)
                 if (_themed[i] != null) Paint((Slot)i, _themed[i]);
+            if (_skybox != null) PaintSky(_skybox);
+        }
+
+        static void PaintSky(Material sky)
+        {
+            sky.SetColor(SkyTintId, VisualTheme.Palette.SkyTint);
+            sky.SetFloat(SkyExposureId, VisualTheme.Palette.SkyExposure);
         }
 
         static Material Get(Slot slot)
@@ -253,8 +260,7 @@ namespace KevChess.Game.Visuals
                     : new Material(FindShader(SkyboxShaderName));
                 _skybox.name = "KevChess_Skybox";
                 _skybox.SetTexture(SkyTexId, NeonTextures.NebulaSky);
-                _skybox.SetColor(SkyTintId, new Color(0.5f, 0.5f, 0.5f, 1f));
-                _skybox.SetFloat(SkyExposureId, 1.6f);
+                PaintSky(_skybox);
                 return _skybox;
             }
         }
