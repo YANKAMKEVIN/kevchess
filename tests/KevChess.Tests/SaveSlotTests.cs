@@ -83,6 +83,14 @@ namespace KevChess.Tests
             Assert.That(s.Read(), Is.EqualTo("a|b|c"));
         }
 
+        [Test] public void LegendsAndClassicLegacyKeysAreRead()
+        {
+            var m = new MemStore();
+            m.D["kevchess.legends.v1"] = "L"; m.D["kevchess.save.v1"] = "C";
+            Assert.That(new SaveSlot(m, "kevchess.legends").Read(), Is.EqualTo("L"));
+            Assert.That(new SaveSlot(m, "kevchess.save").Read(), Is.EqualTo("C"));
+        }
+
         [Test] public void Fnv1aKnownVector() => Assert.That(SaveSlot.Fnv1a("a"), Is.EqualTo(0xe40c292cu));
     }
 }

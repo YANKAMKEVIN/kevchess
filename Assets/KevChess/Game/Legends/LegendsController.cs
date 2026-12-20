@@ -47,7 +47,8 @@ namespace KevChess.Game.Legends
     public sealed class LegendsController : MonoBehaviour
     {
         const float MinAIThinkSeconds = 0.5f;
-        const string SaveKey = "kevchess.legends.v1";
+        // Base « kevchess.legends » : SaveSlot relit l'ancienne clé brute « kevchess.legends.v1 ».
+        static readonly SaveSlot Slot = new SaveSlot(new PlayerPrefsStore(), "kevchess.legends");
 
         static FantasyAI engine;
         static FantasyAI Engine => engine ?? (engine = new FantasyAI(16));
@@ -306,32 +307,37 @@ namespace KevChess.Game.Legends
         void Store()
         {
             if (Game == null) return;
-            PlayerPrefs.SetString(SaveKey, JsonUtility.ToJson(new SaveData { Settings = Settings, Game = Game.Save() }));
-            PlayerPrefs.Save();
+            Slot.Write(JsonUtility.ToJson(new SaveData { Settings = Settings, Game = Game.Save() }));
         }
 
         public void StoreNow() => Store();
 
         static void ClearSave()
         {
-            PlayerPrefs.DeleteKey(SaveKey);
-            PlayerPrefs.Save();
+            Slot.Clear();
         }
 
         static bool Load(out MatchSettings settings, out FantasyGame game)
         {
-            settings = null;
-            game = null;
-            if (!PlayerPrefs.HasKey(SaveKey)) return false;
-            try
+            MatchSettings loadedSettings = null;
+            FantasyGame loadedGame = null;
+            // Principale, sinon copie de secours : la première sauvegarde valide qui se recharge.
+            Slot.Read(p =>
             {
-                var data = JsonUtility.FromJson<SaveData>(PlayerPrefs.GetString(SaveKey));
-                if (data == null) return false;
-                game = FantasyGame.Load(data.Game);
-                settings = data.Settings ?? new MatchSettings();
-                return game != null;
-            }
-            catch (Exception) { return false; }
+                try
+                {
+                    var data = JsonUtility.FromJson<SaveData>(p);
+                    var g = data == null ? null : FantasyGame.Load(data.Game);
+                    if (g == null) return false;
+                    loadedGame = g;
+                    loadedSettings = data.Settings ?? new MatchSettings();
+                    return true;
+                }
+                catch (Exception) { return false; }
+            });
+            settings = loadedSettings;
+            game = loadedGame;
+            return game != null;
         }
 
         void OnDestroy() => CancelAI();
