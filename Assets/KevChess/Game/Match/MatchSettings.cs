@@ -42,11 +42,21 @@ namespace KevChess.Game.Match
         }
     }
 
+    /// <summary>Adaptateur PlayerPrefs pour <see cref="SaveSlot"/>.</summary>
+    sealed class PlayerPrefsStore : IKeyValueStore
+    {
+        public bool Has(string key) => PlayerPrefs.HasKey(key);
+        public string Get(string key) => PlayerPrefs.GetString(key);
+        public void Set(string key, string value) => PlayerPrefs.SetString(key, value);
+        public void Delete(string key) => PlayerPrefs.DeleteKey(key);
+        public void Flush() => PlayerPrefs.Save();
+    }
+
     /// <summary>Sauvegarde de la partie en cours (réglages + coups UCI) dans PlayerPrefs.</summary>
     [Serializable]
     public sealed class SavedMatch
     {
-        const string Key = "kevchess.save.v1";
+        static readonly SaveSlot Slot = new SaveSlot(new PlayerPrefsStore(), "kevchess.save");
 
         public MatchSettings Settings = new MatchSettings();
         public string StartFen = Position.StartFen;
@@ -67,21 +77,24 @@ namespace KevChess.Game.Match
                 save.RemainingWhite = clock.RemainingWhite;
                 save.RemainingBlack = clock.RemainingBlack;
             }
-            PlayerPrefs.SetString(Key, JsonUtility.ToJson(save));
-            PlayerPrefs.Save();
+            Slot.Write(JsonUtility.ToJson(save));
         }
 
         public static SavedMatch Load()
         {
-            if (!PlayerPrefs.HasKey(Key)) return null;
-            try { return JsonUtility.FromJson<SavedMatch>(PlayerPrefs.GetString(Key)); }
-            catch (Exception) { return null; }
+            SavedMatch loaded = null;
+            // La copie de secours prend le relais si la sauvegarde principale est corrompue ou ne se rejoue pas.
+            string json = Slot.Read(p =>
+            {
+                try { loaded = JsonUtility.FromJson<SavedMatch>(p); return loaded != null && loaded.Rebuild() != null; }
+                catch (Exception) { return false; }
+            });
+            return json == null ? null : loaded;
         }
 
         public static void Clear()
         {
-            PlayerPrefs.DeleteKey(Key);
-            PlayerPrefs.Save();
+            Slot.Clear();
         }
 
         /// <summary>Pendule de la partie reprise : temps sauvegardés, ou temps de base pour une ancienne sauvegarde.</summary>
