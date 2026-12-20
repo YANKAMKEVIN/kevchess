@@ -43,7 +43,7 @@ namespace KevChess.Game.Match
     }
 
     /// <summary>Adaptateur PlayerPrefs pour <see cref="SaveSlot"/>.</summary>
-    sealed class PlayerPrefsStore : IKeyValueStore
+    public sealed class PlayerPrefsStore : IKeyValueStore
     {
         public bool Has(string key) => PlayerPrefs.HasKey(key);
         public string Get(string key) => PlayerPrefs.GetString(key);
