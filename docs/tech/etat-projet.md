@@ -172,3 +172,7 @@ Pièges rencontrés :
 - [x] Horloge, thèmes, analyse de partie, export PGN, puzzles, réglages (les 20 améliorations)
 - [x] Icône d'application **générée par code, validée par Kevin** (décision du 2026-11-22, gardée telle quelle) : roi en cristal néon (contour cyan, reflet magenta) sur une grille d'échiquier en perspective, script reproductible `tools/generate-app-icon.py` (numpy + Pillow, mêmes PNG à chaque lancement) → `Assets/KevChess/AppIcon/` : classique et ronde en 192/144/96/72/48/36 px, adaptative (fond + premier plan transparent dans la zone sûre) en 432/324/216/162/108/81 px, icône Play Store 512 px, planche `icon-preview.png`. Branchée dans `ProjectSettings.asset` (icônes Android, GUID stables) ; test `AppIconTests`. Non vue dans un build (Unity absent du conteneur). Police inchangée (Arial), écran de démarrage inchangé (logo Unity).
 - [ ] Écouter les sons et la musique d'ambiance, recette tactile des nouveaux écrans sur téléphone
+
+## CI Android (2026-12-20)
+
+`.github/workflows/android.yml` : build APK via game-ci, lancement manuel, secrets `UNITY_LICENSE`/`UNITY_EMAIL`/`UNITY_PASSWORD` requis. **Jamais exécuté** (pas de licence Unity côté Claude). La recette dans l'appli (`-kevchess-autotest`, `AutoTest.cs`) existe déjà mais n'est pas lancée en CI : elle exige un éditeur ou un appareil.
